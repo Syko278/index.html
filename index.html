@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YT Music Kinetic Lyrics</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100dvh;
+    overflow: hidden;
+    font-family: 'Arial Black', Impact, system-ui, sans-serif;
+    background: #0c0c0f;
+    color: #fff;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+
+  /* panggung lirik */
+  #stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px 140px;
+    text-align: center;
+    user-select: none;
+  }
+
+  .lyric-box {
+    max-width: 92vw;
+    word-break: break-word;
+    line-height: 1.05;
+  }
+
+  /* Scene 0: Neon Yellow Bold Punch */
+  body.scene-0 { background: #ffe600; color: #0b0b0b; }
+  body.scene-0 .main-line {
+    font-size: clamp(2.4rem, 10vw, 6.2rem);
+    text-transform: uppercase;
+    letter-spacing: -0.03em;
+    animation: punch 0.28s cubic-bezier(.18,.89,.32,1.28) both;
+  }
+
+  /* Scene 1: Dark + Echo Stack */
+  body.scene-1 { background: #0c0c0f; color: #39ff14; }
+  body.scene-1 .echo-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: clamp(2rem, 8.5vw, 5rem);
+    text-transform: uppercase;
+    animation: slideUp 0.26s ease-out both;
+  }
+  body.scene-1 .echo-ghost { opacity: 0.2; transform: scale(0.95); }
+  body.scene-1 .echo-mid { opacity: 0.45; }
+
+  /* Scene 2: Electric Blue Word Pop */
+  body.scene-2 { background: #0047ff; color: #ffffff; }
+  body.scene-2 .word-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.16em 0.28em;
+    font-size: clamp(2.2rem, 9vw, 5.5rem);
+    text-transform: uppercase;
+  }
+  body.scene-2 .word-item {
+    display: inline-block;
+    animation: wordPop 0.3s cubic-bezier(.22,1,.36,1) both;
+  }
+
+  /* Scene 3: Editorial Page Highlight */
+  body.scene-3 {
+    background: #fffdf5;
+    color: #141414;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  body.scene-3 .page-ctx {
+    font-size: clamp(1rem, 3.8vw, 1.5rem);
+    opacity: 0.35;
+    margin: 10px 0;
+  }
+  body.scene-3 .page-active {
+    font-size: clamp(1.5rem, 6vw, 2.8rem);
+    font-weight: bold;
+    background: #ffeb3b;
+    padding: 4px 10px;
+    display: inline-block;
+    animation: highlightIn 0.25s ease-out both;
+  }
+
+  @keyframes punch {
+    from { opacity: 0; transform: scale(1.35) rotate(-2deg); }
+    to { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(32px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes wordPop {
+    from { opacity: 0; transform: translateY(22px) scale(0.8); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes highlightIn {
+    from { opacity: 0; transform: scaleX(0.85); }
+    to { opacity: 1; transform: scaleX(1); }
+  }
+
+  /* tombol panel */
+  #toggleBtn {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 30;
+    background: rgba(0,0,0,0.65);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+
+  /* mini YT player */
+  #playerWrap {
+    position: fixed;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    max-width: 420px;
+    height: 112px;
+    margin: 0 auto;
+    z-index: 15;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+    background: #000;
+  }
+  #ytPlayer { width: 100%; height: 100%; }
+
+  /* drawer pengaturan */
+  #panel {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 25;
+    background: rgba(15,15,20,0.96);
+    color: #fff;
+    font-family: system-ui, sans-serif;
+    padding: 16px;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    max-height: 75dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transform: translateY(105%);
+    transition: transform 0.25s ease;
+  }
+  #panel.open { transform: translateY(0); }
+  #panel label { font-size: 12px; color: #bbb; }
+  #panel input[type="text"], #panel textarea {
+    width: 100%;
+    background: #1e1e26;
+    color: #fff;
+    border: 1px solid #383848;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+  }
+  #panel textarea { height: 110px; font-family: monospace; font-size: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: #ff0033;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    flex: 1;
+  }
+  .btn.alt { background: #2d2d3a; }
+  #status { font-size: 12px; color: #ffd600; min-height: 16px; }
+</style>
+</head>
+<body class="scene-1">
+
+<button id="toggleBtn">Panel</button>
+
+<div id="stage">
+  <div id="lyricBox" class="lyric-box">
+    <div class="echo-stack">
+      <div class="echo-ghost">SIAP</div>
+      <div class="echo-mid">TEMPEL LINK</div>
+      <div>YT MUSIC</div>
+    </div>
+  </div>
+</div>
+
+<div id="playerWrap"><div id="ytPlayer"></div></div>
+
+<div id="panel" class="open">
+  <label>Link Lagu YouTube Music / YouTube (atau Video ID)</label>
+  <input id="urlInput" type="text" placeholder="https://music.youtube.com/watch?v=...">
+
+  <label>Lirik Format .LRC (atau pilih file .lrc)</label>
+  <input id="lrcFile" type="file" accept=".lrc,.txt">
+  <textarea id="lrcInput">[00:00.50]Tap tombol Test Demo
+[00:02.60]Animasi ganti gaya otomatis
+[00:05.00]Satu file buat HP Android
+[00:07.60]Tinggal tempel link YT Music
+[00:10.30]Dan lirik format LRC kamu</textarea>
+
+  <div class="row">
+    <button class="btn" id="loadBtn">Load Lagu</button>
+    <button class="btn alt" id="demoBtn">Test Demo</button>
+  </div>
+  <div id="status">Catatan: buka via http:// atau https:// agar embed YouTube bisa jalan.</div>
+</div>
+
+<script>
+  let player = null;
+  let apiReady = false;
+  let pendingVideoId = null;
+  let lyrics = [];
+  let lastIndex = -1;
+  let demoRunning = false;
+  let demoStart = 0;
+
+  const panel = document.getElementById('panel');
+  const toggleBtn = document.getElementById('toggleBtn');
+  const lyricBox = document.getElementById('lyricBox');
+  const statusEl = document.getElementById('status');
+
+  toggleBtn.onclick = () => panel.classList.toggle('open');
+
+  document.getElementById('lrcFile').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    document.getElementById('lrcInput').value = await file.text();
+    lyrics = parseLrc(document.getElementById('lrcInput').value);
+    lastIndex = -1;
+    statusEl.textContent = `Lirik dimuat: ${lyrics.length} baris.`;
+  };
+
+  function extractVideoId(input) {
+    const s = input.trim();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+    const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+
+  function parseLrc(raw) {
+    const out = [];
+    const tagRe = /\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
+    for (const line of raw.split(/\r?\n/)) {
+      const tags = [...line.matchAll(tagRe)];
+      if (!tags.length) continue;
+      const text = line.replace(tagRe, '').trim();
+      for (const m of tags) {
+        const min = parseInt(m[1], 10);
+        const sec = parseInt(m[2], 10);
+        const f = m[3] || '0';
+        const frac = f.length === 3 ? parseInt(f, 10) / 1000
+                   : f.length === 2 ? parseInt(f, 10) / 100
+                   : parseInt(f, 10) / 10;
+        out.push({ time: min * 60 + sec + frac, text });
+      }
+    }
+    return out.sort((a, b) => a.time - b.time);
+  }
+
+  function renderScene(index) {
+    if (index < 0 || !lyrics[index] || !lyrics[index].text) {
+      lyricBox.innerHTML = '';
+      return;
+    }
+    const text = lyrics[index].text;
+    const mode = index % 4;
+    document.body.className = `scene-${mode}`;
+    lyricBox.innerHTML = '';
+
+    if (mode === 0) {
+      const div = document.createElement('div');
+      div.className = 'main-line';
+      div.textContent = text;
+      lyricBox.appendChild(div);
+    } else if (mode === 1) {
+      const wrap = document.createElement('div');
+      wrap.className = 'echo-stack';
+      ['echo-ghost', 'echo-mid', 'echo-main'].forEach(cls => {
+        const d = document.createElement('div');
+        d.className = cls;
+        d.textContent = text;
+        wrap.appendChild(d);
+      });
+      lyricBox.appendChild(wrap);
+    } else if (mode === 2) {
+      const wrap = document.createElement('div');
+      wrap.className = 'word-wrap';
+      text.split(/\s+/).forEach((w, i) => {
+        const sp = document.createElement('span');
+        sp.className = 'word-item';
+        sp.style.animationDelay = `${i * 0.06}s`;
+        sp.textContent = w;
+        wrap.appendChild(sp);
+      });
+      lyricBox.appendChild(wrap);
+    } else {
+      const prev = lyrics[index - 1]?.text || '';
+      const next = lyrics[index + 1]?.text || '';
+      if (prev) {
+        const p = document.createElement('div');
+        p.className = 'page-ctx';
+        p.textContent = prev;
+        lyricBox.appendChild(p);
+      }
+      const cur = document.createElement('div');
+      cur.className = 'page-active';
+      cur.textContent = text;
+      lyricBox.appendChild(cur);
+      if (next) {
+        const n = document.createElement('div');
+        n.className = 'page-ctx';
+        n.textContent = next;
+        lyricBox.appendChild(n);
+      }
+    }
+  }
+
+  function createPlayer(videoId) {
+    const vars = { playsinline: 1, rel: 0 };
+    if (location.protocol.startsWith('http')) vars.origin = location.origin;
+    player = new YT.Player('ytPlayer', {
+      videoId,
+      playerVars: vars,
+      events: {
+        onReady: () => { statusEl.textContent = 'Player siap. Tekan Play di kotak video.'; },
+        onError: (e) => {
+          if (e.data === 101 || e.data === 150) {
+            statusEl.textContent = 'Video ini memblokir embed. Coba link versi lyric video lain.';
+          } else {
+            statusEl.textContent = `Error player (${e.data}). Pastikan dibuka lewat http:// atau https://`;
+          }
+        }
+      }
+    });
+  }
+
+  window.onYouTubeIframeAPIReady = () => {
+    apiReady = true;
+    if (pendingVideoId) {
+      createPlayer(pendingVideoId);
+      pendingVideoId = null;
+    }
+  };
+
+  document.getElementById('loadBtn').onclick = () => {
+    demoRunning = false;
+    lyrics = parseLrc(document.getElementById('lrcInput').value);
+    lastIndex = -1;
+    const vid = extractVideoId(document.getElementById('urlInput').value);
+    if (!vid) {
+      statusEl.textContent = 'Link atau Video ID tidak valid.';
+      return;
+    }
+    if (!apiReady) {
+      pendingVideoId = vid;
+      statusEl.textContent = 'Menunggu YouTube API...';
+    } else if (!player) {
+      createPlayer(vid);
+    } else {
+      player.loadVideoById(vid);
+      statusEl.textContent = `Lagu dimuat (${lyrics.length} baris lirik).`;
+    }
+    panel.classList.remove('open');
+  };
+
+  document.getElementById('demoBtn').onclick = () => {
+    lyrics = parseLrc(document.getElementById('lrcInput').value);
+    lastIndex = -1;
+    demoRunning = true;
+    demoStart = performance.now();
+    panel.classList.remove('open');
+    statusEl.textContent = 'Mode demo berjalan...';
+  };
+
+  setInterval(() => {
+    let t = -1;
+    if (demoRunning) {
+      t = (performance.now() - demoStart) / 1000;
+      const lastTime = lyrics[lyrics.length - 1]?.time ?? 0;
+      if (t > lastTime + 3) demoStart = performance.now();
+    } else if (player && typeof player.getPlayerState === 'function' && player.getPlayerState() === YT.PlayerState.PLAYING) {
+      t = player.getCurrentTime();
+    } else {
+      return;
+    }
+
+    let idx = -1;
+    for (let i = 0; i < lyrics.length; i++) {
+      if (lyrics[i].time <= t) idx = i;
+      else break;
+    }
+    if (idx !== lastIndex) {
+      lastIndex = idx;
+      renderScene(idx);
+    }
+  }, 60);
+
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+</script>
+</body>
+</html>
